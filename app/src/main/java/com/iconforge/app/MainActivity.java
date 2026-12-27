@@ -44,15 +44,16 @@ public class MainActivity extends Activity {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setConnectTimeout(15000);
-                c.setReadTimeout(90000);
+                c.setReadTimeout(60000);
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/json");
                 c.setRequestProperty("x-goog-api-key", key);
+                c.setRequestProperty("Connection", "close");
                 try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes("UTF-8")); }
                 code = c.getResponseCode();
                 InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
                 out = new Scanner(in, "UTF-8").useDelimiter("\\A").next();
-            } catch (Exception e) { }
+            } catch (Exception e) { code = 0; out = e.getClass().getSimpleName() + ": " + e.getMessage(); }
             String js = "onAI(" + code + "," + JSONObject.quote(out) + ")";
             runOnUiThread(() -> web.evaluateJavascript(js, null));
         }).start();
