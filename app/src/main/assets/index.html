@@ -1,0 +1,137 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IconForge</title><style>
+*{box-sizing:border-box;margin:0;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#17153a;color:#f6f5ff;padding:18px 16px 32px}
+header{display:flex;gap:10px;align-items:center}h1{font:700 24px serif;flex:1}header span{font-size:12px;color:#6ee7b7}
+input[type=search]{width:100%;margin:18px 0 12px;padding:16px 18px;border:2px solid #3b3772;border-radius:16px;background:#221f4d;color:inherit;font-size:16px;outline:0}
+input[type=search]:focus{border-color:#8b72ff}
+.row{display:flex;gap:8px;overflow-x:auto;padding:4px 0;align-items:center}
+button{border:0;border-radius:99px;padding:10px 14px;background:#2d2960;color:inherit;font-size:13px;white-space:nowrap}
+button.on{background:#6d4aff}button:focus-visible{outline:2px solid #fde047}
+.sw{width:34px;height:34px;padding:0;flex:none;border:3px solid #17153a}.sw.on{border-color:#fff}
+.ctl{display:flex;gap:10px;align-items:center;font-size:13px;margin:10px 0 14px}.ctl input{flex:1;min-width:0;accent-color:#8b72ff}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.card{background:#f6f5ff;color:#17153a;border-radius:18px;padding:18px 18px 10px;font-size:13px}
+.card svg{width:100%;height:auto;display:block;margin-bottom:10px}.card:active{transform:scale(.96)}
+dialog{margin:auto auto 0;width:100%;max-width:480px;border:0;border-radius:24px 24px 0 0;background:#221f4d;color:inherit;padding:22px}
+dialog::backdrop{background:#0009}
+#big{width:240px;margin:0 auto 18px;border-radius:8px;background:#f6f5ff linear-gradient(#6d4aff30 1px,transparent 1px) 0 0/10px 10px;background-image:linear-gradient(#6d4aff30 1px,transparent 1px),linear-gradient(90deg,#6d4aff30 1px,transparent 1px)}
+#big svg{width:100%;height:auto;display:block}
+#acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}#acts button{padding:14px}
+.empty{grid-column:1/-1;text-align:center;color:#bdb8ee;padding:40px 10px;line-height:1.5}
+#ai{width:100%;margin-bottom:8px;padding:14px;font-size:15px;background:linear-gradient(120deg,#6d4aff,#ec4899)}#ai:disabled{opacity:.6}#msg{font-size:13px;color:#fde047}
+#cfg p{margin:10px 0;font-size:14px;line-height:1.5}#cfg a{color:#a996ff}#cfg input{width:100%;margin-bottom:10px;padding:14px;border:1px solid #3b3772;border-radius:12px;background:#17153a;color:inherit;font-size:15px}
+</style></head><body>
+<header><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a996ff" stroke-width="2"><path d="M5 19C5 8 19 16 19 5"/><path fill="#ec4899" stroke="none" d="M3 17h4v4H3zM17 3h4v4h-4z"/></svg><h1>IconForge</h1><button id="keyb"></button></header>
+<input type="search" id="q" placeholder="Pide un icono: cerebro, píldora, osito…" aria-label="Buscar icono">
+<button id="ai" hidden></button><p id="msg" role="status"></p>
+<div class="row" id="chips"></div>
+<div class="row" id="colors"></div>
+<div class="ctl">Grosor<input type="range" id="sl" min="0.8" max="2.2" step="0.1" value="1.4" aria-label="Grosor"><button id="rnd"></button></div>
+<div id="grid"></div>
+<dialog id="cfg"><h2>Tu clave de Gemini</h2><p>Créala en <a href="https://aistudio.google.com/apikey">Google AI Studio</a> y pégala aquí. En el nivel gratuito, Google puede usar lo que envías para mejorar sus productos.</p><input id="kin" type="password" placeholder="Clave API" autocomplete="off"><input id="mod" aria-label="Modelo"><button id="sv" class="on">Guardar clave</button></dialog>
+<dialog id="dlg"><div id="big"></div><div id="acts"></div></dialog>
+<script>
+// palabras clave ; formas (separadas por |) ; detalle interior ; trazo exterior.  O cx cy r = círculo
+const D=`cerebro mente inteligencia brain;M12 4C10 2 6.5 3 6.5 6C4 6 3 9 4.5 11C2.5 13 3.5 17 6.5 17C6.5 20 10 22 12 19.5C14 22 17.5 20 17.5 17C20.5 17 21.5 13 19.5 11C21 9 20 6 17.5 6C17.5 3 14 2 12 4Z;M12 4V19.5M6.5 6C7 8 8 9 10 9M4.5 11C7 11 8 12 8 14M17.5 6C17 8 16 9 14 9M19.5 11C17 11 16 12 16 14
+píldora pastilla cápsula medicina pill;M4.5 13.5L13.5 4.5a4.24 4.24 0 0 1 6 6L10.5 19.5a4.24 4.24 0 0 1-6-6Z;M9 9l6 6M14.5 6.5l1.5-1
+osito oso peluche teddy juguete;O6 14.5 2.2O18 14.5 2.2|O8 20 2.8O16 20 2.8|O12 16.5 5|O7.5 4.5 2.5O16.5 4.5 2.5|O12 8.5 6;O9.8 7.5 .5O14.2 7.5 .5O12 10.8 2M12 10v1O12 17.5 2
+corazón amor salud heart;M12 21C5 16 2 12 2 8.5C2 5.5 4.5 3 7.5 3C9.5 3 11 4 12 6C13 4 14.5 3 16.5 3C19.5 3 22 5.5 22 8.5C22 12 19 16 12 21Z;M5.5 9a3 3 0 0 1 3-3
+estrella favorito star;M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9.3l7-.8Z
+casa hogar inicio home;M5 10h14v11H5Z|M2 11L12 3l10 8Z;M10 21v-5h4v5
+cohete nave rocket;M8 13l-4 3v4l5-2ZM16 13l4 3v4l-5-2Z|M12 2C16 5 17 11 15 18H9C7 11 8 5 12 2Z;O12 9 2;M10.5 20v2M13.5 20v2
+sol día verano sun;O12 12 5;;M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2 2M17.8 17.8l2 2M4.2 19.8l2-2M17.8 6.2l2-2
+luna noche moon;M20 15A9 9 0 1 1 9 4a7 7 0 0 0 11 11Z;O8 13 1O11 17 .5
+nube clima cloud;M7 19a5 5 0 0 1-.5-10A6 6 0 0 1 18 10a4.5 4.5 0 0 1-1 9Z
+árbol bosque naturaleza tree;M10.5 15h3v7h-3Z|M12 2l6 8h-3l5 7H4l5-7H6Z
+flor rosa flower;O12 6 3.5O17.7 10.1 3.5O15.5 16.8 3.5O8.5 16.8 3.5O6.3 10.1 3.5|O12 12 3;O12 12 1
+gato mascota cat;M4 3l5 4h6l5-4v10c0 5-4 8-8 8s-8-3-8-8Z;O9 12 .7O15 12 .7M11 15h2l-1 1ZM8 16H5M16 16h3
+perro cachorro dog;M5 8c0-6 14-6 14 0v7c0 8-14 8-14 0Z|M7 5C3 5 2 9 2 13c3 1 5-1 5-3ZM17 5c4 0 5 4 5 8-3 1-5-1-5-3Z;O9.5 11 .7O14.5 11 .7O12 15 1M12 16v2
+café taza bebida coffee;M4 9h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z;;M17 11h1a3 3 0 0 1 0 6h-1M8 2c-1 2 1 2 0 4M12 2c-1 2 1 2 0 4
+libro estudio book;M3 4c4-2 7-1 9 1 2-2 5-3 9-1v15c-4-2-7-1-9 1-2-2-5-3-9-1Z;M12 5v15M6 9h3M15 9h3M6 13h3M15 13h3
+bombilla idea luz;M9 17c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8Z;M10 10l2 2 2-2M12 12v5;M9.5 20h5M10.5 22.5h3
+música nota music;O7 18 3O18 16 3;;M10 18V5l11-2v13M10 9l11-2
+campana alarma aviso bell;M5 17c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 0 5 2 7Z;;M12 2v3M10 20a2 2 0 0 0 4 0
+candado seguridad lock;M5 10h14v11H5Z;O12 15 1.5M12 16.5V18;M8 10V7a4 4 0 0 1 8 0v3
+rayo energía bolt;M13 2L4 14h7l-1 8 9-12h-7Z
+gota agua water;M12 2s7 8 7 13a7 7 0 0 1-14 0C5 10 12 2 12 2Z;M8.5 15a3.5 3.5 0 0 0 3.5 3.5
+fuego llama fire;M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 1-5 3-7 0 2 1 3 2 3 2-3 0-6 2-9Z;M12 20c-4 0-3-4 0-7 3 3 4 7 0 7Z
+corona rey reina crown;M3 8l5 4 4-8 4 8 5-4-2 12H5Z;M6 17h12
+regalo cumpleaños gift;M4 11h16v10H4Z|M3 7h18v4H3Z;M12 7v14;M12 7C8 7 6 5 8 3s4 2 4 4c0-2 2-6 4-4s0 4-4 4
+cámara foto camera;M3 7h4l2-3h6l2 3h4v13H3Z;O12 13 4O18 10 .5
+correo sobre email mensaje mail;M3 5h18v14H3Z;M3 6l9 7 9-7
+usuario persona perfil user;M4 21c0-5 3.5-7 8-7s8 2 8 7Z|O12 8 5
+pez pescado fish;M2 7l6 5-6 5Z|M7 12c4-8 12-7 15 0-3 7-11 8-15 0Z;O18 11 .7
+diamante gema joya;M7 3h10l5 6-10 12L2 9Z;M2 9h20M7 3l2 6 3 12 3-12 2-6`;
+const C=D.split('\n').map(l=>l.split(';'));
+const N=['Línea','Sólido','Duotono','Círculo','App','Sticker','Neón','Sombra'];
+const COL=['#6d4aff','#ec4899','#ef4444','#f59e0b','#10b981','#3b82f6','#17153a'];
+let col=COL[0],col2=COL[1],cur=C[0],sel=0,w=1.4;
+const x=s=>(s||'').replace(/O([\d.]+) ([\d.]+) ([\d.]+)/g,(m,a,b,r)=>`M${+(a-r).toFixed(2)} ${b}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`);
+const mix=(h,t,p)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-p)+t*p).toString(16).padStart(2,'0')).join('');
+const SQ='M7 1h10a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H7a6 6 0 0 1-6-6V7a6 6 0 0 1 6-6Z';
+
+function layers(c,i){
+  const P=x(c[1]).split('|'),I=x(c[2]),O=x(c[3]),L=[];
+  const add=(d,f,s,o)=>d&&L.push({d,f,s,w,...o});
+  const art=(f,s,det,o)=>{add(O,null,s,o);P.forEach(d=>add(d,f,s,o));add(I,null,det,o)};
+  const W='#ffffff',neon=mix(col,255,.45),dark=mix(col,0,.55);
+  if(i==0)art(W,col,col);
+  else if(i==1)art(col,col,W);
+  else if(i==2)art(mix(col,255,.72),col,col);
+  else if(i==3){add(x('O12 12 11.5'),col);art(W,W,col,{k:.62})}
+  else if(i==4){add(SQ,'G');art(W,W,col,{k:.65})}
+  else if(i==5){art(W,W,null,{w:w+3.5,k:.85});art(col,'#17153a',W,{k:.85})}
+  else if(i==6){add(SQ,'#0d0b22');art(null,neon,neon,{k:.72,w:w*3,a:.25});art('#0d0b22',neon,neon,{k:.72})}
+  else{art(dark,dark,null,{k:.9,t:1.2});art(col,col,W,{k:.9})}
+  return L;
+}
+function svg(c,i){
+  const body=layers(c,i).map(l=>{const k=l.k||1,t=+((l.t||0)+12-12*k).toFixed(2);
+    return `<path d="${l.d}" transform="translate(${t} ${t}) scale(${k})" fill="${l.f=='G'?'url(#g)':l.f||'none'}" stroke="${l.s||'none'}" stroke-width="${l.w}" stroke-opacity="${l.a||1}" stroke-linecap="round" stroke-linejoin="round"/>`}).join('');
+  const defs=i==4?`<defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${col}"/><stop offset="1" stop-color="${col2}"/></linearGradient></defs>`:'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512">${defs}${body}</svg>`;
+}
+function xml(c,i){
+  const body=layers(c,i).map(l=>{const k=l.k||1,t=l.t||0;
+    let a=`android:pathData="${l.d}"`;
+    if(l.s)a+=` android:strokeColor="${l.s}" android:strokeWidth="${l.w}" android:strokeAlpha="${l.a||1}" android:strokeLineCap="round" android:strokeLineJoin="round"`;
+    if(l.f&&l.f!='G')a+=` android:fillColor="${l.f}"`;
+    const p=l.f=='G'?`<path ${a}><aapt:attr name="android:fillColor"><gradient android:startX="0" android:startY="0" android:endX="24" android:endY="24" android:startColor="${col}" android:endColor="${col2}"/></aapt:attr></path>`:`<path ${a}/>`;
+    return `  <group android:pivotX="12" android:pivotY="12" android:scaleX="${k}" android:scaleY="${k}" android:translateX="${t}" android:translateY="${t}">${p}</group>`}).join('\n');
+  return `<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="48dp" android:height="48dp" android:viewportWidth="24" android:viewportHeight="24">\n${body}\n</vector>\n`;
+}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function find(v){
+  const Q=norm(v).split(/\s+/).filter(t=>t.length>2);
+  return C.filter(c=>norm(c[0]).split(' ').some(k=>Q.some(t=>k.startsWith(t)||(t.startsWith(k)&&t.length-k.length<3))));
+}
+const ic=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:6px"><path d="${d}"/></svg>`;
+function render(){
+  const v=q.value.trim(),m=v?find(v):C;
+  chips.innerHTML=m.map(c=>`<button data-c="${C.indexOf(c)}" class="${c==cur?'on':''}">${c[0].split(' ')[0].replace(/-/g,' ')}</button>`).join('');
+  colors.innerHTML=COL.map(h=>`<button class="sw ${h==col?'on':''}" style="background:${h}" data-h="${h}" aria-label="Color ${h}"></button>`).join('');
+  grid.innerHTML=m.length?N.map((n,i)=>`<div class="card" role="button" tabindex="0" data-i="${i}">${svg(cur,i)}${n}</div>`).join(''):`<p class="empty">“${v.replace(/</g,'&lt;')}” no está en el catálogo.<br>Toca «Crear con IA» para dibujarlo.</p>`;
+}
+q.oninput=()=>{const m=find(q.value);if(m[0])cur=m[0];render()};
+chips.onclick=e=>{const b=e.target.closest('button');if(b){cur=C[b.dataset.c];render()}};
+colors.onclick=e=>{const h=e.target.dataset.h;if(h){col=h;col2=COL[(COL.indexOf(h)+1)%COL.length];render()}};
+sl.oninput=()=>{w=+sl.value;render()};
+rnd.innerHTML=ic('M3 7h4l10 10h4M3 17h4L17 7h4M18 4l3 3-3 3M18 14l3 3-3 3')+'Variar';
+rnd.onclick=()=>{const r=()=>COL[Math.random()*COL.length|0];col=r();do col2=r();while(col2==col);w=+(1+Math.random()).toFixed(1);sl.value=w;render()};
+const ACT=[['svg','Guardar SVG','M12 3v12m-5-5 5 5 5-5M4 21h16'],['xml','Guardar XML','M8 6l-6 6 6 6M16 6l6 6-6 6'],['png','Guardar PNG','M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4'],['copy','Copiar SVG','M9 9h11v11H9zM5 15H4V4h11v1']];
+grid.onclick=e=>{const d=e.target.closest('.card');if(!d)return;sel=+d.dataset.i;big.innerHTML=svg(cur,sel);
+  acts.innerHTML=ACT.map(a=>`<button data-a="${a[0]}">${ic(a[2])}${a[1]}</button>`).join('');dlg.showModal()};
+grid.onkeydown=e=>{if(e.key=='Enter')e.target.click()};
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+acts.onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const A=window.Android;if(!A){t.textContent='Solo en el APK';return}
+  const a=t.dataset.a,n=norm(cur[0].split(' ')[0]+'_'+N[sel]).replace(/[^a-z0-9]+/g,'_');
+  if(a=='svg')A.save(n+'.svg','image/svg+xml',b64(svg(cur,sel)));
+  if(a=='xml')A.save('ic_'+n+'.xml','text/xml',b64(xml(cur,sel)));
+  if(a=='copy'){A.copy(svg(cur,sel));t.textContent='SVG copiado'}
+  if(a=='png'){const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=cv.height=512;cv.getContext('2d').drawImage(im,0,0,512,512);A.save(n+'.png','image/png',cv.toDataURL().split(',')[1])};im.src='data:image/svg+xml;base64,'+b64(svg(cur,sel))}
+};
+dlg.onclick=e=>{if(e.target==dlg)dlg.close()};
+render();
+</script><script src="ai.js"></script></body></html>
